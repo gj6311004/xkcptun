@@ -15,6 +15,7 @@ MAINTAINER=${MAINTAINER:-"liudf0716 <liudf0716@gmail.com>"}
 BUILD_DIR="build-deb"
 DIST_DIR="$SCRIPT_DIR/dist"
 mkdir -p "$DIST_DIR"
+# 娓呮帀鍘嗗彶浜х墿锛岄伩鍏嶆棫 deb锛堝惈鍏跺畠鏋舵瀯锛夋贩杩涙湰娆¤緭鍑?rm -f "$DIST_DIR"/*.deb
 
 if [ "$STATIC" = "1" ]; then
 	echo "=== 鏋勫缓 xkcptun ${VERSION} (闈欐€侀摼鎺? ==="
