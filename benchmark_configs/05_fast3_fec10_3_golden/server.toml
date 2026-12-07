@@ -1,0 +1,4 @@
+[global]
+syslog = true
+mon_port = 9087
+local_port = 9089
