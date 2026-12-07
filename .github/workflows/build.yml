@@ -1,22 +1,50 @@
 name: Build
 
-on: [push]
+on:
+  push:
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
     - name: Checkout code
-      uses: actions/checkout@v3
+      uses: actions/checkout@v4
 
     - name: Install dependencies
-      run: sudo apt-get update && sudo apt-get install -y libevent-dev
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y build-essential cmake pkg-config libevent-dev
 
-    - name: Create build directory
-      run: mkdir build
+    - name: Configure (dynamic)
+      run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 
-    - name: Run CMake
-      run: cd build && cmake ..
+    - name: Build (dynamic)
+      run: cmake --build build -j"$(nproc)"
 
-    - name: Run Make
-      run: cd build && make
+    - name: Configure (static)
+      run: cmake -S . -B build-static -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXE_LINKER_FLAGS="-static"
+
+    - name: Build (static)
+      run: cmake --build build-static -j"$(nproc)"
+
+    - name: Run tests
+      run: cd build && ctest --output-on-failure
+
+    - name: Collect binaries
+      run: |
+        mkdir -p artifact/dynamic artifact/static
+        cp build/xkcp_client build/xkcp_server build/xkcp_spy artifact/dynamic/
+        cp build-static/xkcp_client build-static/xkcp_server build-static/xkcp_spy artifact/static/ || true
+        strip artifact/dynamic/* artifact/static/* || true
+        echo "=== dynamic ===" && ls -l artifact/dynamic && file artifact/dynamic/* || true
+        echo "=== static ===" && ls -l artifact/static && file artifact/static/* || true
+        tar -czf artifact/xkcptun-linux-x86_64-dynamic.tar.gz -C artifact/dynamic .
+        tar -czf artifact/xkcptun-linux-x86_64-static.tar.gz  -C artifact/static  .
+
+    - name: Upload artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: xkcptun-binaries
+        path: artifact/
+        if-no-files-found: warn
