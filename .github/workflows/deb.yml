@@ -1,0 +1,83 @@
+name: Build DEB
+
+on:
+  push:
+    paths-ignore:
+      - '**.md'
+      - 'dist/**'
+  workflow_dispatch:
+    inputs:
+      static:
+        description: '闈欐€侀摼鎺?(1=闈欐€? 0=鍔ㄦ€?'
+        required: false
+        default: '1'
+
+jobs:
+  deb:
+    name: deb-${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-22.04
+          - arch: arm64
+            runner: ubuntu-22.04-arm
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+
+    - name: Install build deps
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y build-essential cmake pkg-config libevent-dev dpkg-dev
+
+    - name: Show toolchain
+      run: |
+        uname -m
+        dpkg --print-architecture
+        gcc --version | head -1
+        cmake --version | head -1
+
+    - name: Make packaging script executable
+      run: chmod +x package_deb.sh update_version.sh || true
+
+    - name: Build DEB packages
+      env:
+        STATIC: ${{ github.event.inputs.static || '1' }}
+      run: ./package_deb.sh
+
+    - name: Inspect packages
+      run: |
+        echo "=== dist ==="
+        ls -lh dist/
+        for f in dist/*.deb; do
+          echo "----- $f -----"
+          dpkg-deb -I "$f"
+          dpkg-deb -c "$f"
+        done
+
+    - name: Verify binaries run
+      run: |
+        for f in dist/*.deb; do
+          d=$(mktemp -d)
+          dpkg-deb -x "$f" "$d"
+          echo "--- $f ---"
+          find "$d" -type f -perm -u+x -exec sh -c 'echo "{}"; file "{}"' \;
+          for b in "$d"/usr/bin/*; do
+            [ -x "$b" ] || continue
+            echo ">>> ldd $(basename "$b")"
+            ldd "$b" 2>&1 | head -20 || true
+            echo ">>> $(basename "$b") -h"
+            "$b" -h 2>&1 | head -10 || true
+          done
+          rm -rf "$d"
+        done
+
+    - name: Upload DEB artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: xkcptun-deb-${{ matrix.arch }}
+        path: dist/*.deb
+        if-no-files-found: error
