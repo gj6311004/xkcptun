@@ -1,0 +1,50 @@
+# Object files
+*.o
+*.ko
+*.obj
+*.elf
+
+# Precompiled Headers
+*.gch
+*.pch
+
+# Libraries
+*.lib
+*.a
+*.la
+*.lo
+
+# Shared objects (inc. Windows DLLs)
+*.dll
+*.so
+*.so.*
+*.dylib
+
+# Executables
+*.exe
+*.out
+*.app
+*.i*86
+*.x86_64
+*.hex
+
+# Debug files
+*.dSYM/
+*.su
+
+# Cmake build directories and middle files
+build/
+build-asan/
+build-aarch64/
+build-x86/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+
+# bin generated
+xkcp_client
+xkcp_server
+xkcp_spy
+kcptun_server
+
+docs/
